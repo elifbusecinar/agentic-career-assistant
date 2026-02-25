@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Career Agent — Elif Buse Çınar</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;1,400;1,500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+
+    <div class="gradient-bg"></div>
+
+    <header class="header">
+        <div class="header-left">
+            <p class="header-eyebrow">Control Panel</p>
+            <h1 class="header-title">AI Career <span class="title-accent">Agent</span></h1>
+            <p class="header-desc">Self-evaluating AI agent with human-in-the-loop architecture.</p>
+        </div>
+        <div class="header-right">
+            <div class="status-badge" id="system-status">
+                <span class="status-dot"></span>
+                <span>System Ready</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="dashboard">
+
+        <!-- Left Panel: Input -->
+        <section class="panel panel-input glass-card">
+            <div class="panel-header">
+                <h2>Employer Message</h2>
+            </div>
+            <form id="message-form">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="sender-name">Sender Name</label>
+                        <input type="text" id="sender-name" placeholder="Jane Smith" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="company">Company</label>
+                        <input type="text" id="company" placeholder="TechCorp" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="sender-email">Sender Email</label>
+                    <input type="email" id="sender-email" placeholder="jane@techcorp.com" required>
+                </div>
+                <div class="form-group">
+                    <label for="subject">Subject</label>
+                    <input type="text" id="subject" placeholder="Interview Invitation" required>
+                </div>
+                <div class="form-group">
+                    <label for="message-body">Message Body</label>
+                    <textarea id="message-body" rows="6" placeholder="Dear Candidate, we would like to invite you..." required></textarea>
+                </div>
+                <button type="submit" class="btn-send" id="send-btn">
+                    <span class="btn-text">Send to Agent</span>
+                    <span class="btn-loader" style="display:none;">
+                        <span class="spinner"></span> Processing...
+                    </span>
+                </button>
+            </form>
+
+            <div class="quick-tests">
+                <p class="quick-tests-label">Quick Test Cases</p>
+                <button class="btn-test" data-test="interview">Interview</button>
+                <button class="btn-test" data-test="technical">Technical</button>
+                <button class="btn-test" data-test="salary">Salary</button>
+            </div>
+        </section>
+
+        <!-- Center Panel: Response -->
+        <section class="panel panel-response glass-card">
+            <div class="panel-header">
+                <h2>AI Response</h2>
+                <span class="badge badge-type" id="message-type-badge" style="display:none;"></span>
+            </div>
+
+            <div id="response-placeholder" class="placeholder">
+                <div class="placeholder-icon">
+                    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                </div>
+                <p>Send an employer message to see the AI-generated response.</p>
+                <p class="placeholder-sub">The agent will draft, evaluate, and refine automatically.</p>
+            </div>
+
+            <div id="response-content" style="display:none;">
+                <div class="response-section">
+                    <div class="response-label">
+                        <span>Final Response</span>
+                        <span class="retry-badge" id="retry-badge" style="display:none;"></span>
+                    </div>
+                    <div class="response-text" id="response-text"></div>
+                </div>
+
+                <div class="response-meta" id="response-meta">
+                    <div class="meta-item">
+                        <span class="meta-label">Message Type</span>
+                        <span class="meta-value" id="meta-type">—</span>
+                    </div>
+                    <div class="meta-item">
+                        <span class="meta-label">Retries</span>
+                        <span class="meta-value" id="meta-retries">0</span>
+                    </div>
+                    <div class="meta-item">
+                        <span class="meta-label">Status</span>
+                        <span class="meta-value" id="meta-status">—</span>
+                    </div>
+                </div>
+
+                <div class="issues-section" id="issues-section" style="display:none;">
+                    <h3>Evaluator Issues</h3>
+                    <ul id="issues-list"></ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- Right Panel: Metrics -->
+        <section class="panel panel-metrics glass-card">
+            <div class="panel-header">
+                <h2>AI Metrics</h2>
+            </div>
+
+            <div id="metrics-placeholder" class="placeholder-sm">
+                <p>Waiting for analysis...</p>
+            </div>
+
+            <div id="metrics-content" style="display:none;">
+                <div class="metric-card metric-main">
+                    <div class="metric-label">Evaluator Score</div>
+                    <div class="metric-score" id="eval-score">0.00</div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="eval-bar" style="width:0%"></div>
+                    </div>
+                </div>
+
+                <div class="metric-card">
+                    <div class="metric-label">Confidence Score</div>
+                    <div class="metric-score" id="conf-score">0.00</div>
+                    <div class="progress-bar">
+                        <div class="progress-fill progress-confidence" id="conf-bar" style="width:0%"></div>
+                    </div>
+                </div>
+
+                <div class="sub-scores">
+                    <h3>Evaluation Breakdown</h3>
+                    <div class="sub-score-item">
+                        <span class="sub-label">Tone</span>
+                        <div class="progress-bar-sm"><div class="progress-fill-sm" id="tone-bar" style="width:0%"></div></div>
+                        <span class="sub-value" id="tone-val">—</span>
+                    </div>
+                    <div class="sub-score-item">
+                        <span class="sub-label">Clarity</span>
+                        <div class="progress-bar-sm"><div class="progress-fill-sm" id="clarity-bar" style="width:0%"></div></div>
+                        <span class="sub-value" id="clarity-val">—</span>
+                    </div>
+                    <div class="sub-score-item">
+                        <span class="sub-label">Completeness</span>
+                        <div class="progress-bar-sm"><div class="progress-fill-sm" id="complete-bar" style="width:0%"></div></div>
+                        <span class="sub-value" id="complete-val">—</span>
+                    </div>
+                    <div class="sub-score-item">
+                        <span class="sub-label">Safety</span>
+                        <div class="progress-bar-sm"><div class="progress-fill-sm" id="safety-bar" style="width:0%"></div></div>
+                        <span class="sub-value" id="safety-val">—</span>
+                    </div>
+                    <div class="sub-score-item">
+                        <span class="sub-label">Relevance</span>
+                        <div class="progress-bar-sm"><div class="progress-fill-sm" id="relevance-bar" style="width:0%"></div></div>
+                        <span class="sub-value" id="relevance-val">—</span>
+                    </div>
+                </div>
+
+                <div class="risk-section">
+                    <h3>Risk Assessment</h3>
+                    <div class="risk-badge" id="risk-badge">
+                        <span class="risk-dot risk-dot-low"></span>
+                        <span class="risk-text">Low Risk</span>
+                    </div>
+                    <p class="risk-reason" id="risk-reason" style="display:none;"></p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Bottom: System Logs -->
+    <section class="logs-section glass-card">
+        <div class="panel-header">
+            <h2>System Logs</h2>
+            <button class="btn-clear" id="clear-logs">Clear</button>
+        </div>
+        <div class="logs-table-wrapper">
+            <table class="logs-table">
+                <thead>
+                    <tr>
+                        <th>Timestamp</th>
+                        <th>Company</th>
+                        <th>Type</th>
+                        <th>Eval Score</th>
+                        <th>Confidence</th>
+                        <th>Retries</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody id="logs-body">
+                    <tr class="logs-empty">
+                        <td colspan="7">No interactions yet. Send a message to begin.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <div class="toast-container" id="toast-container"></div>
+
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
