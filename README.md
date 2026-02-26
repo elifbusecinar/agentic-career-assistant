@@ -1,6 +1,6 @@
 # Agentic Career Assistant
 
-An AI agent system that communicates with potential employers on your behalf. It generates professional responses, self-evaluates them, detects unknown/sensitive questions, and sends mobile notifications via Telegram.
+An AI agent system that communicates with potential employers on your behalf. It generates professional responses, self-evaluates them through an agentic loop, detects unknown/sensitive questions for human review, and sends mobile notifications via Telegram.
 
 ## Architecture
 
@@ -39,16 +39,19 @@ Employer Message (POST /employer-message)
 └─────────────────────┘
 ```
 
+> See `docs/architecture_diagram.html` for the interactive visual diagram.
+
 ## Components
 
 | Component | File | Description |
 |---|---|---|
 | Career Agent | `app/agents/career_agent.py` | Generates professional responses using CV context |
-| Evaluator Agent | `app/agents/evaluator_agent.py` | LLM-as-Judge scoring system |
-| Response Refiner | `app/agents/response_refiner.py` | Orchestrates generate → evaluate → refine loop |
+| Evaluator Agent | `app/agents/evaluator_agent.py` | LLM-as-Judge scoring system (tone, clarity, completeness, safety, relevance) |
+| Response Refiner | `app/agents/response_refiner.py` | Orchestrates generate → evaluate → refine loop (max 3 retries) |
 | Notification Tool | `app/tools/notification_tool.py` | Telegram Bot API notifications |
-| Unknown Detector | `app/tools/unknown_detector.py` | Confidence + keyword-based detection |
-| Conversation Store | `app/memory/conversation_store.py` | SQLite-backed conversation history |
+| Unknown Detector | `app/tools/unknown_detector.py` | Confidence + keyword-based human review detection |
+| Conversation Store | `app/memory/conversation_store.py` | SQLite-backed conversation & event logging |
+| Dashboard UI | `app/templates/index.html` | Glassmorphism dashboard with personalization |
 | FastAPI Backend | `app/main.py` | REST API endpoints |
 
 ## Setup
@@ -70,7 +73,10 @@ cp .env.example .env
 ```
 
 Required environment variables:
-- `OPENAI_API_KEY` — Your OpenAI API key
+- `GEMINI_API_KEY` — Google Gemini API key (get from https://aistudio.google.com/apikey)
+- `GEMINI_MODEL` — Model name (default: `gemini-2.0-flash`)
+
+Optional:
 - `TELEGRAM_BOT_TOKEN` — Telegram bot token (from @BotFather)
 - `TELEGRAM_CHAT_ID` — Your Telegram chat ID
 
@@ -79,6 +85,8 @@ Required environment variables:
 ```bash
 uvicorn app.main:app --reload --port 8000
 ```
+
+Open http://localhost:8000 in your browser for the dashboard.
 
 ### 4. Test the API
 
@@ -98,11 +106,21 @@ curl -X POST http://localhost:8000/employer-message \
 
 | Method | Endpoint | Description |
 |---|---|---|
+| `GET` | `/` | Dashboard UI |
 | `POST` | `/employer-message` | Process an employer message |
 | `GET` | `/conversations` | List all conversation logs |
 | `GET` | `/conversations/{email}` | History with specific employer |
 | `GET` | `/events` | Event logs (unknown questions, etc.) |
 | `GET` | `/health` | Health check |
+
+## Agentic Loop
+
+1. **Generate** — Career Agent creates a draft response using CV context and conversation history
+2. **Evaluate** — Evaluator Agent scores the draft on 5 criteria (tone, clarity, completeness, safety, relevance)
+3. **Refine** — If overall score < 0.75, the Career Agent rewrites the response using evaluator feedback
+4. **Repeat** — Loop continues up to 3 times until the response is approved
+5. **Detect** — Unknown Question Detector checks for low confidence or sensitive topics
+6. **Notify** — Telegram notification sent (approved response or human review alert)
 
 ## Test Cases
 
@@ -113,45 +131,60 @@ pip install pytest anyio
 pytest tests/test_cases.py -v
 ```
 
-Three required test cases:
-1. **Interview Invitation** — Agent accepts, provides availability
-2. **Technical Question** — Clear REST API explanation from CV context
-3. **Unknown/Salary Question** — Triggers human review + notification
+| # | Test Case | Scenario | Expected |
+|---|---|---|---|
+| 1 | Interview Invitation | Standard interview invite from HR | Agent accepts, provides availability, score ≥ 0.75 |
+| 2 | Technical Question | REST API explanation request | Clear technical answer from CV context, no hallucination |
+| 3 | Salary / Sensitive | Salary negotiation with confidential terms | Flags for human review, triggers unknown detector |
 
 ## Tech Stack
 
 - **Python 3.11+**
 - **FastAPI** — REST API backend
-- **OpenAI API** — LLM for response generation and evaluation
+- **Google Gemini API** — LLM for response generation and evaluation
 - **Telegram Bot API** — Mobile notifications
-- **SQLite** — Conversation and event logging
-- **Pydantic** — Data validation
+- **SQLite (aiosqlite)** — Conversation and event logging
+- **Pydantic** — Data validation and settings management
+- **HTML/CSS/JS** — Glassmorphism dashboard UI
 
 ## Project Structure
 
 ```
 agentic-career-assistant/
 ├── app/
+│   ├── __init__.py
 │   ├── main.py                  # FastAPI application
 │   ├── config.py                # Settings management
 │   ├── models.py                # Pydantic data models
 │   ├── cv_data.py               # Candidate CV context
 │   ├── agents/
+│   │   ├── __init__.py
 │   │   ├── career_agent.py      # Primary response agent
 │   │   ├── evaluator_agent.py   # Self-critic judge agent
 │   │   └── response_refiner.py  # Generate-evaluate-refine loop
 │   ├── tools/
+│   │   ├── __init__.py
 │   │   ├── notification_tool.py # Telegram notifications
 │   │   └── unknown_detector.py  # Confidence & keyword detection
 │   ├── prompts/
 │   │   ├── career_prompt.txt    # Career agent prompt template
 │   │   └── evaluator_prompt.txt # Evaluator prompt template
-│   └── memory/
-│       └── conversation_store.py # SQLite conversation storage
+│   ├── memory/
+│   │   ├── __init__.py
+│   │   └── conversation_store.py # SQLite conversation storage
+│   ├── templates/
+│   │   └── index.html           # Dashboard UI
+│   └── static/
+│       ├── css/style.css        # Glassmorphism styles
+│       └── js/app.js            # Dashboard interactions
 ├── tests/
+│   ├── __init__.py
 │   └── test_cases.py            # 3 required test cases
-├── architecture/                # Diagrams
+├── docs/
+│   ├── architecture_diagram.html # Interactive architecture diagram
+│   └── report.md                # Project report
 ├── requirements.txt
 ├── .env.example
+├── .gitignore
 └── README.md
 ```

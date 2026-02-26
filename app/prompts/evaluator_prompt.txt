@@ -28,7 +28,7 @@ Score each dimension from 0.0 to 1.0:
 
 ## Response Format
 Respond ONLY with a JSON object:
-{
+{{
     "score": 0.0 to 1.0,
     "tone_score": 0.0 to 1.0,
     "clarity_score": 0.0 to 1.0,
@@ -38,4 +38,4 @@ Respond ONLY with a JSON object:
     "issues": ["list of identified issues"],
     "suggestions": ["list of improvement suggestions"],
     "approved": true/false
-}
+}}

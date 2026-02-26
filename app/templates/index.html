@@ -18,6 +18,10 @@
             <p class="header-desc">Self-evaluating AI agent with human-in-the-loop architecture.</p>
         </div>
         <div class="header-right">
+            <button class="btn-personalize" id="open-personalize">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                <span>Personalize</span>
+            </button>
             <div class="status-badge" id="system-status">
                 <span class="status-dot"></span>
                 <span>System Ready</span>
@@ -214,6 +218,111 @@
     </section>
 
     <div class="toast-container" id="toast-container"></div>
+
+    <!-- Personalization Modal -->
+    <div class="modal-overlay" id="personalize-overlay">
+        <div class="modal glass-card">
+            <button class="modal-close" id="close-personalize">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+
+            <div class="modal-progress">
+                <div class="modal-progress-fill" id="modal-progress-fill"></div>
+            </div>
+
+            <div class="slides-container" id="slides-container">
+
+                <!-- Step 1: Welcome -->
+                <div class="slide active" data-step="0">
+                    <div class="slide-icon">
+                        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--rose)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                    </div>
+                    <h2 class="slide-title">Personalize your Agent</h2>
+                    <p class="slide-desc">Configure how your AI Career Agent represents you to potential employers.</p>
+                </div>
+
+                <!-- Step 2: Identity -->
+                <div class="slide" data-step="1">
+                    <p class="slide-step-label">Profile</p>
+                    <h2 class="slide-title">Who are you?</h2>
+                    <div class="slide-fields">
+                        <div class="slide-field">
+                            <label>Full Name</label>
+                            <input type="text" id="p-name" placeholder="Elif Buse Cinar">
+                        </div>
+                        <div class="slide-field">
+                            <label>Professional Title</label>
+                            <input type="text" id="p-title" placeholder="Software Engineer">
+                        </div>
+                        <div class="slide-field">
+                            <label>Email</label>
+                            <input type="email" id="p-email" placeholder="you@example.com">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 3: Tone -->
+                <div class="slide" data-step="2">
+                    <p class="slide-step-label">Communication</p>
+                    <h2 class="slide-title">How should I sound?</h2>
+                    <div class="slide-options">
+                        <label class="option-card" data-value="formal">
+                            <input type="radio" name="tone" value="formal">
+                            <div class="option-content">
+                                <span class="option-title">Formal</span>
+                                <span class="option-desc">Corporate, structured, traditional</span>
+                            </div>
+                        </label>
+                        <label class="option-card" data-value="professional">
+                            <input type="radio" name="tone" value="professional" checked>
+                            <div class="option-content">
+                                <span class="option-title">Professional</span>
+                                <span class="option-desc">Balanced, polite, modern</span>
+                            </div>
+                        </label>
+                        <label class="option-card" data-value="friendly">
+                            <input type="radio" name="tone" value="friendly">
+                            <div class="option-content">
+                                <span class="option-title">Friendly</span>
+                                <span class="option-desc">Warm, approachable, startup-style</span>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Step 4: Priorities -->
+                <div class="slide" data-step="3">
+                    <p class="slide-step-label">Priorities</p>
+                    <h2 class="slide-title">What matters most?</h2>
+                    <div class="slide-checks">
+                        <label class="check-card"><input type="checkbox" value="availability" checked><span>Share availability proactively</span></label>
+                        <label class="check-card"><input type="checkbox" value="skills" checked><span>Highlight technical skills</span></label>
+                        <label class="check-card"><input type="checkbox" value="experience"><span>Emphasize work experience</span></label>
+                        <label class="check-card"><input type="checkbox" value="education"><span>Mention education details</span></label>
+                        <label class="check-card"><input type="checkbox" value="salary_cautious" checked><span>Be cautious about salary topics</span></label>
+                    </div>
+                </div>
+
+                <!-- Step 5: Done -->
+                <div class="slide" data-step="4">
+                    <div class="slide-icon done-icon">
+                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--steel)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                    </div>
+                    <h2 class="slide-title">You're all set</h2>
+                    <p class="slide-desc">Your AI Career Agent is now personalized. You can change these settings anytime.</p>
+                    <div class="done-summary" id="done-summary"></div>
+                </div>
+            </div>
+
+            <div class="modal-nav">
+                <button class="btn-nav btn-back" id="slide-back" style="visibility:hidden;">Back</button>
+                <div class="slide-dots" id="slide-dots">
+                    <span class="dot active"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span>
+                </div>
+                <button class="btn-nav btn-next" id="slide-next">Get Started</button>
+            </div>
+        </div>
+    </div>
 
     <script src="/static/js/app.js"></script>
 </body>

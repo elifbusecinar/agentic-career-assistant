@@ -291,3 +291,119 @@ function showToast(message, type = 'info') {
         setTimeout(() => toast.remove(), 300);
     }, 4000);
 }
+
+/* ==================== PERSONALIZATION MODAL ==================== */
+const overlay = document.getElementById('personalize-overlay');
+const slides = document.querySelectorAll('.slide');
+const dots = document.querySelectorAll('.dot');
+const progressFill = document.getElementById('modal-progress-fill');
+const btnNext = document.getElementById('slide-next');
+const btnBack = document.getElementById('slide-back');
+const totalSteps = slides.length;
+let currentStep = 0;
+
+function loadPersonalization() {
+    const saved = JSON.parse(localStorage.getItem('agent_profile') || '{}');
+    if (saved.name) document.getElementById('p-name').value = saved.name;
+    if (saved.title) document.getElementById('p-title').value = saved.title;
+    if (saved.email) document.getElementById('p-email').value = saved.email;
+    if (saved.tone) {
+        const radio = document.querySelector(`input[name="tone"][value="${saved.tone}"]`);
+        if (radio) radio.checked = true;
+    }
+    if (saved.priorities) {
+        document.querySelectorAll('.check-card input').forEach((cb) => {
+            cb.checked = saved.priorities.includes(cb.value);
+        });
+    }
+}
+
+function savePersonalization() {
+    const profile = {
+        name: document.getElementById('p-name').value.trim(),
+        title: document.getElementById('p-title').value.trim(),
+        email: document.getElementById('p-email').value.trim(),
+        tone: document.querySelector('input[name="tone"]:checked')?.value || 'professional',
+        priorities: [...document.querySelectorAll('.check-card input:checked')].map((c) => c.value),
+    };
+    localStorage.setItem('agent_profile', JSON.stringify(profile));
+    localStorage.setItem('agent_personalized', 'true');
+    return profile;
+}
+
+function getPersonalization() {
+    return JSON.parse(localStorage.getItem('agent_profile') || '{}');
+}
+
+function goToStep(step) {
+    const prev = currentStep;
+    currentStep = step;
+
+    slides.forEach((s, i) => {
+        s.classList.remove('active', 'exit-left', 'enter-right');
+        if (i === currentStep) {
+            s.classList.add(step > prev ? 'enter-right' : 'exit-left');
+            requestAnimationFrame(() => {
+                requestAnimationFrame(() => s.classList.add('active'));
+            });
+        } else if (i === prev) {
+            s.classList.add(step > prev ? 'exit-left' : 'enter-right');
+        }
+    });
+
+    dots.forEach((d, i) => d.classList.toggle('active', i === currentStep));
+    progressFill.style.width = `${((currentStep + 1) / totalSteps) * 100}%`;
+
+    btnBack.style.visibility = currentStep === 0 ? 'hidden' : 'visible';
+
+    if (currentStep === totalSteps - 1) {
+        btnNext.textContent = 'Done';
+        const p = savePersonalization();
+        const summary = document.getElementById('done-summary');
+        summary.innerHTML =
+            `<strong>${p.name || 'Not set'}</strong> &middot; ${p.title || 'Not set'}<br>` +
+            `Tone: ${p.tone} &middot; Priorities: ${p.priorities.length} selected`;
+    } else if (currentStep === 0) {
+        btnNext.textContent = 'Get Started';
+    } else {
+        btnNext.textContent = 'Continue';
+    }
+}
+
+function openPersonalize() {
+    loadPersonalization();
+    currentStep = 0;
+    slides.forEach((s) => s.classList.remove('active', 'exit-left', 'enter-right'));
+    slides[0].classList.add('active');
+    dots.forEach((d, i) => d.classList.toggle('active', i === 0));
+    progressFill.style.width = '20%';
+    btnBack.style.visibility = 'hidden';
+    btnNext.textContent = 'Get Started';
+    overlay.classList.add('open');
+}
+
+function closePersonalize() {
+    overlay.classList.remove('open');
+}
+
+document.getElementById('open-personalize').addEventListener('click', openPersonalize);
+document.getElementById('close-personalize').addEventListener('click', closePersonalize);
+overlay.addEventListener('click', (e) => { if (e.target === overlay) closePersonalize(); });
+
+btnNext.addEventListener('click', () => {
+    if (currentStep < totalSteps - 1) {
+        goToStep(currentStep + 1);
+    } else {
+        savePersonalization();
+        closePersonalize();
+        showToast('Agent personalized successfully', 'success');
+    }
+});
+
+btnBack.addEventListener('click', () => {
+    if (currentStep > 0) goToStep(currentStep - 1);
+});
+
+if (!localStorage.getItem('agent_personalized')) {
+    setTimeout(openPersonalize, 600);
+}

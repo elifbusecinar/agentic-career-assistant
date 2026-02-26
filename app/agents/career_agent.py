@@ -2,7 +2,7 @@ import json
 import logging
 from pathlib import Path
 
-from openai import AsyncOpenAI
+import google.generativeai as genai
 
 from app.config import get_settings
 from app.cv_data import get_cv_as_text
@@ -16,8 +16,11 @@ PROMPT_PATH = Path(__file__).parent.parent / "prompts" / "career_prompt.txt"
 class CareerAgent:
     def __init__(self):
         settings = get_settings()
-        self.client = AsyncOpenAI(api_key=settings.openai_api_key)
-        self.model = settings.openai_model
+        genai.configure(api_key=settings.gemini_api_key)
+        self.model = genai.GenerativeModel(
+            settings.gemini_model,
+            system_instruction="You are a career assistant. Respond only with valid JSON.",
+        )
         self.prompt_template = PROMPT_PATH.read_text(encoding="utf-8")
         self.cv_context = get_cv_as_text()
 
@@ -26,25 +29,25 @@ class CareerAgent:
         message: EmployerMessage,
         conversation_history: str = "",
     ) -> AgentResponse:
-        """Generate a professional response to an employer message."""
         prompt = self.prompt_template.format(
             cv_context=self.cv_context,
             conversation_history=conversation_history or "No previous conversation.",
             employer_message=f"From: {message.sender_name} ({message.company})\nSubject: {message.subject}\n\n{message.body}",
         )
 
-        response = await self.client.chat.completions.create(
-            model=self.model,
-            messages=[
-                {"role": "system", "content": "You are a career assistant. Respond only with valid JSON."},
-                {"role": "user", "content": prompt},
-            ],
-            temperature=0.7,
-            response_format={"type": "json_object"},
+        response = await self.model.generate_content_async(
+            prompt,
+            generation_config=genai.types.GenerationConfig(temperature=0.7),
         )
 
-        raw = response.choices[0].message.content
+        raw = response.text
         logger.info("Career Agent raw response: %s", raw)
+
+        raw = raw.strip()
+        if raw.startswith("```"):
+            raw = raw.split("\n", 1)[1] if "\n" in raw else raw[3:]
+            raw = raw.rsplit("```", 1)[0]
+            raw = raw.strip()
 
         data = json.loads(raw)
         return AgentResponse(
@@ -61,7 +64,6 @@ class CareerAgent:
         feedback: list[str],
         conversation_history: str = "",
     ) -> AgentResponse:
-        """Refine a response based on evaluator feedback."""
         refinement_prompt = (
             f"The following draft response was evaluated and needs improvement.\n\n"
             f"## Previous Draft\n{previous_response}\n\n"
@@ -77,18 +79,19 @@ class CareerAgent:
             f"\"message_type\": \"...\", \"requires_human_review\": true/false}}"
         )
 
-        response = await self.client.chat.completions.create(
-            model=self.model,
-            messages=[
-                {"role": "system", "content": "You are a career assistant. Respond only with valid JSON."},
-                {"role": "user", "content": refinement_prompt},
-            ],
-            temperature=0.7,
-            response_format={"type": "json_object"},
+        response = await self.model.generate_content_async(
+            refinement_prompt,
+            generation_config=genai.types.GenerationConfig(temperature=0.7),
         )
 
-        raw = response.choices[0].message.content
+        raw = response.text
         logger.info("Career Agent refined response: %s", raw)
+
+        raw = raw.strip()
+        if raw.startswith("```"):
+            raw = raw.split("\n", 1)[1] if "\n" in raw else raw[3:]
+            raw = raw.rsplit("```", 1)[0]
+            raw = raw.strip()
 
         data = json.loads(raw)
         return AgentResponse(

@@ -4,11 +4,12 @@ from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from app.agents.response_refiner import ResponseRefiner
+from app.config import get_settings
 from app.memory.conversation_store import ConversationStore
 from app.models import EmployerMessage
 from app.tools.notification_tool import NotificationTool
@@ -67,10 +68,24 @@ async def handle_employer_message(message: EmployerMessage):
     """
     logger.info("New message from %s (%s): %s", message.sender_name, message.company, message.subject)
 
+    settings = get_settings()
+    if not settings.gemini_api_key or len(settings.gemini_api_key) < 10:
+        return JSONResponse(
+            status_code=500,
+            content={"detail": "Gemini API key is not configured. Add it to .env file."},
+        )
+
     await notifier.notify_new_message(message.sender_name, message.company, message.subject)
 
-    refiner = ResponseRefiner()
-    agent_response, evaluation, retry_count = await refiner.process(message)
+    try:
+        refiner = ResponseRefiner()
+        agent_response, evaluation, retry_count = await refiner.process(message)
+    except Exception as e:
+        logger.error("Agent processing failed: %s", e)
+        return JSONResponse(
+            status_code=500,
+            content={"detail": f"Agent processing failed: {str(e)}"},
+        )
 
     needs_human, reason = detector.detect(message, agent_response)
 

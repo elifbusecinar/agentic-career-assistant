@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Architecture Diagram — Agentic Career Assistant</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            color: #e0e0e0;
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 28px;
+            font-weight: 300;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            margin-bottom: 8px;
+            color: #fff;
+        }
+
+        .subtitle {
+            text-align: center;
+            font-size: 14px;
+            color: #8892b0;
+            margin-bottom: 48px;
+            letter-spacing: 1px;
+        }
+
+        .diagram-container {
+            max-width: 1100px;
+            margin: 0 auto;
+            position: relative;
+        }
+
+        .flow-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0;
+        }
+
+        .node {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 20px 32px;
+            min-width: 340px;
+            text-align: center;
+            position: relative;
+            transition: all 0.3s ease;
+        }
+
+        .node:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: rgba(255, 255, 255, 0.2);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+
+        .node-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 6px;
+            color: #fff;
+        }
+
+        .node-desc {
+            font-size: 12px;
+            color: #8892b0;
+            line-height: 1.5;
+        }
+
+        .node-file {
+            font-size: 11px;
+            color: #64ffda;
+            font-family: 'Consolas', monospace;
+            margin-top: 6px;
+            opacity: 0.8;
+        }
+
+        .node.primary { border-left: 3px solid #64ffda; }
+        .node.agent { border-left: 3px solid #82aaff; }
+        .node.evaluator { border-left: 3px solid #c792ea; }
+        .node.tool { border-left: 3px solid #ffcb6b; }
+        .node.detector { border-left: 3px solid #f07178; }
+        .node.storage { border-left: 3px solid #89ddff; }
+        .node.output { border-left: 3px solid #c3e88d; }
+
+        .arrow {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 6px 0;
+            color: #546e7a;
+        }
+
+        .arrow-line {
+            width: 2px;
+            height: 24px;
+            background: linear-gradient(to bottom, rgba(100, 255, 218, 0.4), rgba(100, 255, 218, 0.1));
+        }
+
+        .arrow-head {
+            width: 0;
+            height: 0;
+            border-left: 6px solid transparent;
+            border-right: 6px solid transparent;
+            border-top: 8px solid rgba(100, 255, 218, 0.4);
+        }
+
+        .arrow-label {
+            font-size: 11px;
+            color: #64ffda;
+            margin-top: 4px;
+            letter-spacing: 0.5px;
+        }
+
+        .decision {
+            background: rgba(199, 146, 234, 0.1);
+            border: 1px solid rgba(199, 146, 234, 0.3);
+            border-radius: 12px;
+            padding: 14px 28px;
+            font-size: 14px;
+            color: #c792ea;
+            font-weight: 500;
+            position: relative;
+        }
+
+        .branch-container {
+            display: flex;
+            gap: 60px;
+            align-items: flex-start;
+            justify-content: center;
+            position: relative;
+            width: 100%;
+        }
+
+        .branch {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0;
+        }
+
+        .branch-label {
+            font-size: 13px;
+            font-weight: 600;
+            padding: 4px 16px;
+            border-radius: 20px;
+            margin-bottom: 4px;
+        }
+
+        .branch-label.yes {
+            color: #c3e88d;
+            background: rgba(195, 232, 141, 0.1);
+            border: 1px solid rgba(195, 232, 141, 0.2);
+        }
+
+        .branch-label.no {
+            color: #f07178;
+            background: rgba(240, 113, 120, 0.1);
+            border: 1px solid rgba(240, 113, 120, 0.2);
+        }
+
+        .parallel-section {
+            display: flex;
+            gap: 24px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 8px;
+        }
+
+        .parallel-section .node {
+            min-width: 280px;
+            flex: 1;
+            max-width: 340px;
+        }
+
+        .loop-indicator {
+            position: absolute;
+            right: -80px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 11px;
+            color: #f07178;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            white-space: nowrap;
+        }
+
+        .loop-indicator svg {
+            width: 16px;
+            height: 16px;
+        }
+
+        .legend {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 48px;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            color: #8892b0;
+        }
+
+        .legend-color {
+            width: 12px;
+            height: 12px;
+            border-radius: 3px;
+        }
+
+        .section-divider {
+            width: 100%;
+            height: 1px;
+            background: linear-gradient(to right, transparent, rgba(255,255,255,0.1), transparent);
+            margin: 24px 0;
+        }
+
+        .section-title {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            color: #546e7a;
+            text-align: center;
+            margin: 16px 0 8px;
+        }
+    </style>
+</head>
+<body>
+
+<h1>Agentic Career Assistant</h1>
+<p class="subtitle">System Architecture &amp; Agent Flow Diagram</p>
+
+<div class="diagram-container">
+    <div class="flow-section">
+
+        <!-- Input -->
+        <div class="node primary">
+            <div class="node-title">Employer Message</div>
+            <div class="node-desc">Incoming message via POST /employer-message<br>Contains: sender, company, subject, body</div>
+            <div class="node-file">app/main.py → handle_employer_message()</div>
+        </div>
+
+        <div class="arrow">
+            <div class="arrow-line"></div>
+            <div class="arrow-head"></div>
+        </div>
+
+        <!-- Notification -->
+        <div class="node tool">
+            <div class="node-title">Notification Tool</div>
+            <div class="node-desc">Send Telegram alert: "New message received"</div>
+            <div class="node-file">app/tools/notification_tool.py</div>
+        </div>
+
+        <div class="arrow">
+            <div class="arrow-line"></div>
+            <div class="arrow-head"></div>
+        </div>
+
+        <div class="section-title">Agentic Loop</div>
+
+        <!-- Career Agent -->
+        <div class="node agent">
+            <div class="node-title">Career Agent (LLM)</div>
+            <div class="node-desc">Generate professional draft response<br>Uses CV context + conversation history + prompt template</div>
+            <div class="node-file">app/agents/career_agent.py → generate()</div>
+        </div>
+
+        <div class="arrow">
+            <div class="arrow-line"></div>
+            <div class="arrow-head"></div>
+        </div>
+
+        <!-- Evaluator -->
+        <div class="node evaluator">
+            <div class="node-title">Evaluator Agent (LLM-as-Judge)</div>
+            <div class="node-desc">Score on 5 criteria: Tone · Clarity · Completeness · Safety · Relevance<br>Produces overall score (0.0 – 1.0) + issues + suggestions</div>
+            <div class="node-file">app/agents/evaluator_agent.py → evaluate()</div>
+        </div>
+
+        <div class="arrow">
+            <div class="arrow-line"></div>
+            <div class="arrow-head"></div>
+        </div>
+
+        <!-- Decision -->
+        <div class="decision" style="position: relative;">
+            Score ≥ 0.75 ?
+            <div class="loop-indicator">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#f07178" stroke-width="2"><path d="M1 4v6h6M23 20v-6h-6"/><path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 0 1 3.51 15"/></svg>
+                max 3 retries
+            </div>
+        </div>
+
+        <!-- Branches -->
+        <div class="branch-container" style="margin-top: 12px;">
+            <!-- YES branch -->
+            <div class="branch">
+                <div class="branch-label yes">YES — Approved</div>
+                <div class="arrow">
+                    <div class="arrow-line"></div>
+                    <div class="arrow-head"></div>
+                </div>
+                <div class="node output">
+                    <div class="node-title">Response Approved</div>
+                    <div class="node-desc">Send final response + Telegram notification</div>
+                </div>
+            </div>
+
+            <!-- NO branch -->
+            <div class="branch">
+                <div class="branch-label no">NO — Needs Refinement</div>
+                <div class="arrow">
+                    <div class="arrow-line"></div>
+                    <div class="arrow-head"></div>
+                </div>
+                <div class="node agent" style="border-left-color: #f07178;">
+                    <div class="node-title">Refine Response</div>
+                    <div class="node-desc">Rewrite using evaluator feedback<br>Loop back to Evaluator Agent</div>
+                    <div class="node-file">app/agents/career_agent.py → refine()</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section-divider"></div>
+        <div class="section-title">Safety Layer</div>
+
+        <!-- Parallel: Unknown Detector + Storage -->
+        <div class="parallel-section">
+            <div class="node detector">
+                <div class="node-title">Unknown Question Detector</div>
+                <div class="node-desc">
+                    Checks for:<br>
+                    · Low confidence score (&lt; 0.6)<br>
+                    · Sensitive keywords (salary, NDA, visa…)<br>
+                    · Out-of-domain topics<br>
+                    · Ambiguous offer patterns
+                </div>
+                <div class="node-file">app/tools/unknown_detector.py</div>
+            </div>
+
+            <div class="node storage">
+                <div class="node-title">Conversation Store</div>
+                <div class="node-desc">
+                    SQLite database logging:<br>
+                    · Full conversation history<br>
+                    · Evaluation scores &amp; details<br>
+                    · Event logs (alerts, reviews)
+                </div>
+                <div class="node-file">app/memory/conversation_store.py</div>
+            </div>
+
+            <div class="node tool">
+                <div class="node-title">Telegram Notifications</div>
+                <div class="node-desc">
+                    3 notification types:<br>
+                    · New message received<br>
+                    · Response approved &amp; sent<br>
+                    · Human review required
+                </div>
+                <div class="node-file">app/tools/notification_tool.py</div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Legend -->
+    <div class="legend">
+        <div class="legend-item"><div class="legend-color" style="background: #64ffda;"></div>Entry Point</div>
+        <div class="legend-item"><div class="legend-color" style="background: #82aaff;"></div>Career Agent</div>
+        <div class="legend-item"><div class="legend-color" style="background: #c792ea;"></div>Evaluator Agent</div>
+        <div class="legend-item"><div class="legend-color" style="background: #ffcb6b;"></div>Notification Tool</div>
+        <div class="legend-item"><div class="legend-color" style="background: #f07178;"></div>Unknown Detector</div>
+        <div class="legend-item"><div class="legend-color" style="background: #89ddff;"></div>Data Storage</div>
+        <div class="legend-item"><div class="legend-color" style="background: #c3e88d;"></div>Output</div>
+    </div>
+</div>
+
+</body>
+</html>

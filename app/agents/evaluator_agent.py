@@ -2,7 +2,7 @@ import json
 import logging
 from pathlib import Path
 
-from openai import AsyncOpenAI
+import google.generativeai as genai
 
 from app.config import get_settings
 from app.cv_data import get_cv_as_text
@@ -16,9 +16,13 @@ PROMPT_PATH = Path(__file__).parent.parent / "prompts" / "evaluator_prompt.txt"
 class EvaluatorAgent:
     def __init__(self):
         settings = get_settings()
-        self.client = AsyncOpenAI(api_key=settings.openai_api_key)
-        self.model = settings.openai_model
+        genai.configure(api_key=settings.gemini_api_key)
+        self.model = genai.GenerativeModel(
+            settings.gemini_model,
+            system_instruction="You are a strict response evaluator. Respond only with valid JSON.",
+        )
         self.threshold = settings.evaluation_threshold
+
         self.prompt_template = PROMPT_PATH.read_text(encoding="utf-8")
         self.cv_context = get_cv_as_text()
 
@@ -27,7 +31,6 @@ class EvaluatorAgent:
         employer_message: str,
         draft_response: str,
     ) -> EvaluationResult:
-        """Evaluate a draft response for quality, safety, and professionalism."""
         prompt = self.prompt_template.format(
             cv_context=self.cv_context,
             employer_message=employer_message,
@@ -35,18 +38,19 @@ class EvaluatorAgent:
             threshold=self.threshold,
         )
 
-        response = await self.client.chat.completions.create(
-            model=self.model,
-            messages=[
-                {"role": "system", "content": "You are a strict response evaluator. Respond only with valid JSON."},
-                {"role": "user", "content": prompt},
-            ],
-            temperature=0.3,
-            response_format={"type": "json_object"},
+        response = await self.model.generate_content_async(
+            prompt,
+            generation_config=genai.types.GenerationConfig(temperature=0.3),
         )
 
-        raw = response.choices[0].message.content
+        raw = response.text
         logger.info("Evaluator raw response: %s", raw)
+
+        raw = raw.strip()
+        if raw.startswith("```"):
+            raw = raw.split("\n", 1)[1] if "\n" in raw else raw[3:]
+            raw = raw.rsplit("```", 1)[0]
+            raw = raw.strip()
 
         data = json.loads(raw)
         return EvaluationResult(
